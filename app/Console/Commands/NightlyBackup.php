@@ -31,7 +31,13 @@ class NightlyBackup extends Command
         $allOk = collect($exitCodes)->every(fn (int $code): bool => $code === 0);
 
         if (! $allOk) {
-            Log::channel('single')->error('Backup notturno fallito', $exitCodes);
+            $failedDatabases = collect((array) data_get(Cache::get('backup:last_databases', []), 'databases', []))
+                ->reject(fn (array $result): bool => (bool) ($result['ok'] ?? false))
+                ->pluck('name')
+                ->values()
+                ->all();
+
+            Log::channel('single')->error('Backup notturno fallito', $exitCodes + ['failed_databases' => $failedDatabases]);
         }
 
         if ($pingUrl = config('backup_paths.heartbeat_url')) {

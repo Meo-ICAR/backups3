@@ -10,9 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Str;
 use RuntimeException;
 use Spatie\DbDumper\Compressors\GzipCompressor;
 use Spatie\DbDumper\Databases\MySql;
@@ -24,7 +22,7 @@ class BackupAnonymized extends Command
         {database* : Database da anonimizzare}
         {--audit : Solo l\'elenco di cosa si sostituirebbe e delle colonne di testo non coperte: non legge nessun dato}
         {--admin-email= : Indirizzo con cui chi fa manutenzione accede alla copia (default: ANON_MAINTENANCE_EMAIL)}
-        {--password-hash= : Hash bcrypt della password degli utenti della copia (default: ANON_MAINTENANCE_PASSWORD_HASH); senza, se ne genera una e si mostra a fine comando}
+        {--password-hash= : Hash bcrypt della password degli utenti della copia (default: ANON_MAINTENANCE_PASSWORD_HASH); senza, nessun utente della copia può accedere}
         {--require-upload : Fallisce se il bucket dei file anonimizzati non è configurato}
         {--record= : Id del record già creato dal pannello}';
 
@@ -58,23 +56,12 @@ class BackupAnonymized extends Command
             return self::FAILURE;
         }
 
-        $generated = null;
-        $hash = (string) ($this->option('password-hash') ?: config('anonymize.maintenance.password_hash'));
-
-        if ($hash === '') {
-            $generated = Str::password(16, symbols: false);
-            $hash = Hash::make($generated);
-        }
+        $hash = (string) ($this->option('password-hash') ?: config('anonymize.maintenance.password_hash') ?: '!');
 
         $failed = false;
 
         foreach ($databases as $database) {
             $failed = ! $this->runOne($anonymizer, $store, $database, $adminEmail, $hash) || $failed;
-        }
-
-        if ($generated !== null && ! $failed) {
-            $this->newLine();
-            $this->line("Password degli utenti della copia anonimizzata: {$generated}");
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;

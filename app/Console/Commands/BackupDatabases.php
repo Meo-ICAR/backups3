@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Spatie\DbDumper\Compressors\GzipCompressor;
 use Spatie\DbDumper\Databases\MySql;
@@ -145,6 +146,7 @@ class BackupDatabases extends Command
                 $failedDbs[] = $dbName;
                 // Nell'esito solo il tipo di errore e l'inizio del messaggio: niente percorsi o credenziali.
                 $results[] = ['name' => $dbName, 'ok' => false, 'error' => class_basename($e).': '.mb_substr(preg_replace('/\s+/', ' ', $e->getMessage()), 0, 120)];
+                Log::channel('single')->error('Dump del database fallito', ['database' => $dbName, 'error' => $results[array_key_last($results)]['error']]);
                 if (file_exists($localFile)) {
                     @unlink($localFile);
                 }

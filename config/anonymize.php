@@ -103,6 +103,17 @@ return [
         'audits.drive_folder_id' => 'secret',
         'companies.drive_folder_id' => 'secret',
         'incoming_emails.drive_folder_id' => 'secret',
+
+        // Controllo finale del 16-17/11/2026: colonne di testo libero con indirizzi o numeri veri dentro.
+        'client_controllers.dpo_contact' => 'free_text',
+        'external_processors.dpo_contact' => 'free_text',
+        'data_breaches.reporter_contact' => 'free_text',
+        'data_subject_requests.requester_name' => 'full_name',
+        'data_subject_requests.identity_verification_method' => 'free_text',
+        'data_subject_requests.source_message_id' => 'free_text',
+        'complaint_registry.dnc_blacklist_status' => 'free_text',
+        'patient_visits.repeatpaz' => 'free_text',
+        'users.phonepriv' => 'phone',
     ],
 
     // Strategie per nome di colonna, nell'ordine: vince la prima che corrisponde. Le strategie sono in App\Services\Anonymizer.
