@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Number;
 
 class FilesRelationManager extends RelationManager
@@ -40,6 +41,8 @@ class FilesRelationManager extends RelationManager
                     ->sortable(),
                 TextColumn::make('r2_key')
                     ->label('File su R2')
+                    ->searchable()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('ultimo_ripristino')
                     ->label('Ultimo ripristino')
@@ -53,7 +56,15 @@ class FilesRelationManager extends RelationManager
                             default => 'fallito',
                         } : null;
                     })
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
+                        BackupDbRestore::query()
+                            ->select('backupdb_restores.status')
+                            ->whereColumn('backupdb_restores.backupdb_file_id', 'backupdb_files.id')
+                            ->latest('backupdb_restores.id')
+                            ->limit(1),
+                        $direction,
+                    )),
             ])
             ->defaultSort('backed_up_at', 'desc')
             ->recordActions([

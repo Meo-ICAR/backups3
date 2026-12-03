@@ -14,6 +14,7 @@ use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
@@ -38,11 +39,13 @@ class BackupEnvsTable
                 TextColumn::make('latestFile.backed_up_at')
                     ->label('Ultimo backup')
                     ->dateTime('d/m/Y H:i')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('latestFile.size_bytes')
                     ->label('Dimensione')
                     ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : Number::fileSize($state, precision: 1))
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('ultimo_ripristino')
                     ->label('Ultimo ripristino')
                     ->state(function (BackupEnv $record): ?string {
@@ -55,7 +58,16 @@ class BackupEnvsTable
                             default => 'fallito',
                         };
                     })
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
+                        BackupEnvRestore::query()
+                            ->select('backupenv_restores.status')
+                            ->join('backupenv_files', 'backupenv_files.id', '=', 'backupenv_restores.backupenv_file_id')
+                            ->whereColumn('backupenv_files.backupenv_id', 'backupenv.id')
+                            ->latest('backupenv_restores.id')
+                            ->limit(1),
+                        $direction,
+                    )),
             ])
             ->defaultSort('app_name')
             ->filters([

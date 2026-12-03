@@ -44,7 +44,8 @@ class BackupDbsTable
                     ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Nel backup')
-                    ->boolean(),
+                    ->boolean()
+                    ->sortable(),
                 TextColumn::make('files_count')
                     ->label('Backup su R2')
                     ->counts('files')
@@ -52,31 +53,38 @@ class BackupDbsTable
                 TextColumn::make('latestFile.backed_up_at')
                     ->label('Ultimo backup')
                     ->dateTime('d/m/Y H:i')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('latestFile.size_bytes')
                     ->label('Dimensione')
                     ->formatStateUsing(fn (?int $state): string => $state === null ? '—' : Number::fileSize($state, precision: 1))
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(),
                 IconColumn::make('hourly')
                     ->label('Orario')
-                    ->boolean(),
+                    ->boolean()
+                    ->sortable(),
                 IconColumn::make('only_if_changed')
                     ->label('Solo se cambiato')
                     ->boolean()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('last_changed_at')
                     ->label('Ultimo dump cambiato')
                     ->dateTime('d/m/Y H:i')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('last_checked_at')
                     ->label('Ultimo controllo')
                     ->dateTime('d/m/Y H:i')
                     ->placeholder('—')
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('last_synced_at')
                     ->label('Lista aggiornata')
                     ->since()
                     ->placeholder('mai')
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('database_name')

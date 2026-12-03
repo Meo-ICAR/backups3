@@ -10,6 +10,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Number;
 
 class AnonymizedBackupResource extends Resource
@@ -40,7 +41,7 @@ class AnonymizedBackupResource extends Resource
             ->poll('10s')
             ->columns([
                 TextColumn::make('created_at')->label('Richiesto')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('database_name')->label('Database')->searchable(),
+                TextColumn::make('database_name')->label('Database')->searchable()->sortable(),
                 TextColumn::make('status')
                     ->label('Stato')
                     ->badge()
@@ -55,23 +56,28 @@ class AnonymizedBackupResource extends Resource
                         AnonymizedBackup::RUNNING => 'info',
                         AnonymizedBackup::FAILED => 'danger',
                         default => 'gray',
-                    }),
+                    })
+                    ->sortable(),
                 TextColumn::make('replaced')
                     ->label('Colonne sostituite')
                     ->state(fn (AnonymizedBackup $record): ?int => $record->replacedColumnsCount())
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw("JSON_LENGTH(report, '$.columns') {$direction}")),
                 IconColumn::make('scan')
                     ->label('Nessun residuo')
                     ->state(fn (AnonymizedBackup $record): ?bool => $record->scanIsClean())
-                    ->boolean(),
+                    ->boolean()
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw("JSON_EXTRACT(report, '$.scan.clean') {$direction}")),
                 TextColumn::make('size_bytes')
                     ->label('Dimensione')
-                    ->formatStateUsing(fn (?int $state): string => $state ? Number::fileSize($state, precision: 1) : '—'),
+                    ->formatStateUsing(fn (?int $state): string => $state ? Number::fileSize($state, precision: 1) : '—')
+                    ->sortable(),
                 TextColumn::make('destination')
                     ->label('Dove')
-                    ->state(fn (AnonymizedBackup $record): string => $record->remote_key ? 'bucket anonimizzati' : ($record->local_path ? 'solo su questo server' : '—')),
-                TextColumn::make('requestedBy.name')->label('Richiesto da')->placeholder('—'),
-                TextColumn::make('error')->label('Errore')->limit(80)->tooltip(fn (AnonymizedBackup $record): ?string => $record->error)->placeholder('—'),
+                    ->state(fn (AnonymizedBackup $record): string => $record->remote_key ? 'bucket anonimizzati' : ($record->local_path ? 'solo su questo server' : '—'))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw("(remote_key IS NOT NULL) {$direction}, (local_path IS NOT NULL) {$direction}")),
+                TextColumn::make('requestedBy.name')->label('Richiesto da')->placeholder('—')->sortable(),
+                TextColumn::make('error')->label('Errore')->sortable()->limit(80)->tooltip(fn (AnonymizedBackup $record): ?string => $record->error)->placeholder('—'),
             ])
             ->defaultSort('id', 'desc');
     }

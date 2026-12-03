@@ -44,14 +44,15 @@ class BackupEnvRestoreResource extends Resource
             ->poll('10s')
             ->columns([
                 TextColumn::make('created_at')->label('Richiesto')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('file.backupEnv.app_name')->label('App'),
-                TextColumn::make('file.backed_up_at')->label('Backup del')->dateTime('d/m/Y H:i'),
-                TextColumn::make('target_file')->label('Scritto in'),
+                TextColumn::make('file.backupEnv.app_name')->label('App')->sortable()->searchable(),
+                TextColumn::make('file.backed_up_at')->label('Backup del')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('target_file')->label('Scritto in')->sortable()->searchable(),
                 TextColumn::make('overwrites_original')
                     ->label('File in uso')
                     ->formatStateUsing(fn (bool $state): string => $state ? 'sostituito' : 'no')
                     ->color(fn (bool $state): string => $state ? 'warning' : 'gray')
-                    ->badge(),
+                    ->badge()
+                    ->sortable(),
                 TextColumn::make('status')
                     ->label('Stato')
                     ->badge()
@@ -66,9 +67,10 @@ class BackupEnvRestoreResource extends Resource
                         BackupEnvRestore::RUNNING => 'info',
                         BackupEnvRestore::FAILED => 'danger',
                         default => 'gray',
-                    }),
-                TextColumn::make('requestedBy.name')->label('Richiesto da')->placeholder('—'),
-                TextColumn::make('error')->label('Errore')->limit(80)->tooltip(fn (BackupEnvRestore $record): ?string => $record->error)->placeholder('—'),
+                    })
+                    ->sortable(),
+                TextColumn::make('requestedBy.name')->label('Richiesto da')->placeholder('—')->sortable(),
+                TextColumn::make('error')->label('Errore')->sortable()->limit(80)->tooltip(fn (BackupEnvRestore $record): ?string => $record->error)->placeholder('—'),
             ])
             ->defaultSort('id', 'desc');
     }
